@@ -1,0 +1,122 @@
+{
+  "name": "housing-listings",
+  "version": "1.0.0",
+  "description": "South African Housing Listings Platform - Cross-platform listings site for flats, backrooms, and informal settlements",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:worker\"",
+    "dev:frontend": "npm run dev --workspace=apps/frontend",
+    "dev:backend": "npm run dev --workspace=apps/backend",
+    "dev:worker": "npm run dev --workspace=services/worker",
+    "dev:ml": "cd services/ml-analyzer && python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000",
+    "build": "npm run build --workspaces",
+    "build:frontend": "npm run build --workspace=apps/frontend",
+    "build:backend": "npm run build --workspace=apps/backend",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:frontend": "npm run start --workspace=apps/frontend",
+    "start:backend": "npm run start --workspace=apps/backend",
+    "test": "npm run test --workspaces",
+    "test:frontend": "npm run test --workspace=apps/frontend",
+    "test:backend": "npm run test --workspace=apps/backend",
+    "test:e2e": "npm run test:e2e --workspace=apps/frontend",
+    "lint": "npm run lint --workspaces",
+    "lint:fix": "npm run lint:fix --workspaces",
+    "type-check": "npm run type-check --workspaces",
+    "db:generate": "npm run db:generate --workspace=packages/database",
+    "db:migrate": "npm run db:migrate --workspace=packages/database",
+    "db:migrate:dev": "npm run db:migrate:dev --workspace=packages/database",
+    "db:migrate:reset": "npm run db:migrate:reset --workspace=packages/database",
+    "db:seed": "npm run db:seed --workspace=packages/database",
+    "db:seed:demo": "npm run db:seed:demo --workspace=packages/database",
+    "db:reset:demo": "npm run db:reset:demo --workspace=packages/database",
+    "db:studio": "npm run db:studio --workspace=packages/database",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:build": "docker-compose build",
+    "docker:clean": "docker-compose down -v --remove-orphans && docker system prune -f",
+    "setup": "npm install && npm run db:generate && npm run db:migrate:dev",
+    "setup:fresh": "npm run docker:clean && npm run docker:up && sleep 10 && npm run setup && npm run db:seed",
+    "clean": "npm run clean --workspaces && rm -rf node_modules",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,md,yml,yaml}\"",
+    "prepare": "husky install",
+    "commit": "git-cz",
+    "release": "standard-version",
+    "security:audit": "npm audit --workspaces",
+    "security:fix": "npm audit fix --workspaces"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3",
+    "@types/node": "^20.10.4",
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3",
+    "git-cz": "^4.9.0",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.1.1",
+    "standard-version": "^9.5.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/housing-listings.git"
+  },
+  "keywords": [
+    "housing",
+    "listings",
+    "south-africa",
+    "rental",
+    "property",
+    "landlord",
+    "tenant",
+    "shacks",
+    "informal-settlements",
+    "nextjs",
+    "nestjs",
+    "typescript",
+    "postgresql",
+    "redis",
+    "ml",
+    "image-analysis"
+  ],
+  "author": "Housing Listings Team",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/your-org/housing-listings/issues"
+  },
+  "homepage": "https://github.com/your-org/housing-listings#readme",
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "config": {
+    "commitizen": {
+      "path": "git-cz"
+    }
+  },
+  "volta": {
+    "node": "20.10.0",
+    "npm": "10.2.3"
+  }
+}

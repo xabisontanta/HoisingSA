@@ -1,0 +1,31 @@
+<svg width="1200" height="800" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="800" fill="#F4EFE6"/>
+  <rect y="520" width="1200" height="280" fill="#D8C4A7"/>
+  <rect x="88" y="90" width="1024" height="420" rx="44" fill="#DDEBF2"/>
+  <circle cx="962" cy="170" r="72" fill="#F8D47A"/>
+  <rect x="230" y="190" width="300" height="330" rx="18" fill="#B8663A"/>
+  <rect x="530" y="140" width="200" height="380" rx="18" fill="#8A4F2D"/>
+  <rect x="730" y="230" width="238" height="290" rx="18" fill="#C6784B"/>
+  <rect x="318" y="428" width="96" height="92" rx="14" fill="#6C3E23"/>
+  <g fill="#F9F6F1">
+    <rect x="274" y="232" width="62" height="62" rx="10"/>
+    <rect x="352" y="232" width="62" height="62" rx="10"/>
+    <rect x="430" y="232" width="62" height="62" rx="10"/>
+    <rect x="274" y="320" width="62" height="62" rx="10"/>
+    <rect x="352" y="320" width="62" height="62" rx="10"/>
+    <rect x="430" y="320" width="62" height="62" rx="10"/>
+    <rect x="574" y="182" width="44" height="44" rx="8"/>
+    <rect x="642" y="182" width="44" height="44" rx="8"/>
+    <rect x="574" y="246" width="44" height="44" rx="8"/>
+    <rect x="642" y="246" width="44" height="44" rx="8"/>
+    <rect x="770" y="270" width="52" height="52" rx="10"/>
+    <rect x="844" y="270" width="52" height="52" rx="10"/>
+    <rect x="918" y="270" width="52" height="52" rx="10"/>
+    <rect x="770" y="346" width="52" height="52" rx="10"/>
+    <rect x="844" y="346" width="52" height="52" rx="10"/>
+    <rect x="918" y="346" width="52" height="52" rx="10"/>
+  </g>
+  <rect x="86" y="570" width="1028" height="148" rx="28" fill="#FFFFFF"/>
+  <text x="132" y="632" fill="#172033" font-family="Arial, sans-serif" font-size="56" font-weight="700">City Flat</text>
+  <text x="132" y="686" fill="#556070" font-family="Arial, sans-serif" font-size="30">Walkable streets, bright interior, reliable utilities</text>
+</svg>

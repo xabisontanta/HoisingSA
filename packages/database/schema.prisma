@@ -1,0 +1,419 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Management
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(LANDLORD)
+  isActive     Boolean  @default(true) @map("is_active")
+  isVerified   Boolean  @default(false) @map("is_verified")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  landlord     Landlord?
+  auditLogs    AuditLog[]
+  sessions     UserSession[]
+
+  @@map("users")
+}
+
+model UserSession {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  refreshToken String   @unique @map("refresh_token")
+  userAgent    String?  @map("user_agent")
+  ipAddress    String?  @map("ip_address")
+  expiresAt    DateTime @map("expires_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_sessions")
+}
+
+model Landlord {
+  id          String  @id @default(uuid()) @db.Uuid
+  userId      String  @unique @map("user_id") @db.Uuid
+  displayName String? @map("display_name")
+  firstName   String? @map("first_name")
+  lastName    String? @map("last_name")
+  phone       String?
+  address     String?
+  city        String?
+  province    String?
+  postalCode  String? @map("postal_code")
+  country     String? @default("ZA")
+  isVerified  Boolean @default(false) @map("is_verified")
+  rating      Float?  @default(0.0)
+  totalRatings Int    @default(0) @map("total_ratings")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listings      Listing[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  reviews       Review[]       @relation("LandlordReviews")
+
+  @@map("landlords")
+}
+
+// Listing Management
+model Listing {
+  id          String      @id @default(uuid()) @db.Uuid
+  landlordId  String      @map("landlord_id") @db.Uuid
+  title       String
+  description String?
+  listingType ListingType @map("listing_type")
+  rentAmount  Decimal     @map("rent_amount") @db.Decimal(10, 2)
+  currency    String      @default("ZAR")
+  deposit     Decimal?    @db.Decimal(10, 2)
+  
+  // Location
+  address     String?
+  city        String?
+  province    String?
+  postalCode  String?     @map("postal_code")
+  latitude    Float?      @map("lat")
+  longitude   Float?      @map("lng")
+  
+  // Status and visibility
+  status      ListingStatus @default(DRAFT)
+  isActive    Boolean       @default(true) @map("is_active")
+  isFeatured  Boolean       @default(false) @map("is_featured")
+  viewCount   Int           @default(0) @map("view_count")
+  
+  // Dates
+  availableFrom DateTime?   @map("available_from")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  publishedAt   DateTime?   @map("published_at")
+  expiresAt     DateTime?   @map("expires_at")
+
+  // Relations
+  landlord        Landlord          @relation(fields: [landlordId], references: [id], onDelete: Cascade)
+  photos          ListingPhoto[]
+  features        ListingFeature[]
+  reviews         Review[]
+  mlInspections   MlInspection[]
+  inquiries       Inquiry[]
+  favorites       Favorite[]
+
+  @@index([listingType])
+  @@index([status])
+  @@index([city, province])
+  @@index([rentAmount])
+  @@index([latitude, longitude])
+  @@index([createdAt])
+  @@map("listings")
+}
+
+model ListingPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  url       String
+  key       String   // S3 key for deletion
+  filename  String?
+  mimeType  String?  @map("mime_type")
+  size      Int?     // File size in bytes
+  width     Int?
+  height    Int?
+  isPrimary Boolean  @default(false) @map("is_primary")
+  order     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@index([isPrimary])
+  @@map("listing_photos")
+}
+
+model ListingFeature {
+  id        String @id @default(uuid()) @db.Uuid
+  listingId String @map("listing_id") @db.Uuid
+  key       String // e.g., 'bedrooms', 'bathrooms', 'electricity', 'water'
+  value     String // e.g., '2', 'yes', 'municipal', 'borehole'
+  category  String? // e.g., 'basic', 'utilities', 'amenities'
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, key])
+  @@index([key])
+  @@map("listing_features")
+}
+
+// Subscription and Payment Management
+model Subscription {
+  id               String            @id @default(uuid()) @db.Uuid
+  landlordId       String            @map("landlord_id") @db.Uuid
+  plan             SubscriptionPlan
+  status           SubscriptionStatus @default(PENDING)
+  paymentProvider  PaymentProvider   @map("payment_provider")
+  providerSubId    String?           @map("provider_sub_id") // External subscription ID
+  amount           Decimal           @db.Decimal(10, 2)
+  currency         String            @default("ZAR")
+  billingCycle     BillingCycle      @map("billing_cycle")
+  startDate        DateTime          @map("start_date")
+  endDate          DateTime          @map("end_date")
+  autoRenew        Boolean           @default(true) @map("auto_renew")
+  maxListings      Int               @map("max_listings")
+  featuredListings Int               @default(0) @map("featured_listings")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  landlord Landlord  @relation(fields: [landlordId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([landlordId])
+  @@index([status])
+  @@index([endDate])
+  @@map("subscriptions")
+}
+
+model Payment {
+  id              String          @id @default(uuid()) @db.Uuid
+  landlordId      String          @map("landlord_id") @db.Uuid
+  subscriptionId  String?         @map("subscription_id") @db.Uuid
+  amount          Decimal         @db.Decimal(10, 2)
+  currency        String          @default("ZAR")
+  paymentProvider PaymentProvider @map("payment_provider")
+  providerId      String          @map("provider_id") // External payment ID
+  providerData    Json?           @map("provider_data") // Store provider-specific data
+  status          PaymentStatus   @default(PENDING)
+  paymentMethod   String?         @map("payment_method") // card, bank_transfer, etc.
+  description     String?
+  failureReason   String?         @map("failure_reason")
+  paidAt          DateTime?       @map("paid_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  landlord     Landlord      @relation(fields: [landlordId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([landlordId])
+  @@index([status])
+  @@index([paymentProvider])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+// ML Analysis and Quality Assessment
+model MlInspection {
+  id          String            @id @default(uuid()) @db.Uuid
+  listingId   String            @map("listing_id") @db.Uuid
+  version     String            @default("1.0") // ML model version
+  score       Float? // Quality score 0-1
+  label       QualityLabel?
+  confidence  Float? // Model confidence 0-1
+  flags       String[] // Array of quality flags
+  suggestions String[] // Array of improvement suggestions
+  metadata    Json? // Additional analysis data
+  status      InspectionStatus  @default(PENDING)
+  analyzedAt  DateTime?         @map("analyzed_at")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@index([label])
+  @@index([status])
+  @@map("ml_inspections")
+}
+
+// Reviews and Ratings
+model Review {
+  id         String     @id @default(uuid()) @db.Uuid
+  listingId  String     @map("listing_id") @db.Uuid
+  landlordId String     @map("landlord_id") @db.Uuid
+  reviewerName String?  @map("reviewer_name")
+  reviewerEmail String? @map("reviewer_email")
+  rating     Int // 1-5 stars
+  title      String?
+  comment    String?
+  isVerified Boolean    @default(false) @map("is_verified")
+  status     ReviewStatus @default(PENDING)
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  listing  Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  landlord Landlord @relation("LandlordReviews", fields: [landlordId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@index([landlordId])
+  @@index([rating])
+  @@map("reviews")
+}
+
+// User Interactions
+model Inquiry {
+  id        String       @id @default(uuid()) @db.Uuid
+  listingId String       @map("listing_id") @db.Uuid
+  name      String
+  email     String
+  phone     String?
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("inquiries")
+}
+
+model Favorite {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  userEmail String   @map("user_email") // For anonymous users
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, userEmail])
+  @@index([userEmail])
+  @@map("favorites")
+}
+
+// System and Audit
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String   // CREATE, UPDATE, DELETE, LOGIN, etc.
+  resource  String   // listings, users, payments, etc.
+  resourceId String? @map("resource_id")
+  oldValues Json?    @map("old_values")
+  newValues Json?    @map("new_values")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// Enums
+enum UserRole {
+  LANDLORD
+  ADMIN
+  VALIDATOR
+  SUPER_ADMIN
+}
+
+enum ListingType {
+  FLAT
+  BACKROOM
+  SHACK
+  HOUSE
+  APARTMENT
+  ROOM
+}
+
+enum ListingStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  EXPIRED
+  REMOVED
+  UNDER_REVIEW
+}
+
+enum SubscriptionPlan {
+  BASIC      // 1 month
+  STANDARD   // 3 months
+  PREMIUM    // 12 months
+  ENTERPRISE // Custom
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  SUSPENDED
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum PaymentProvider {
+  PAYFAST
+  PAYSTACK
+  PAYJUST
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum QualityLabel {
+  EXCELLENT
+  GOOD
+  ACCEPTABLE
+  POOR
+  DANGEROUS
+}
+
+enum InspectionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  MANUAL_REVIEW
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  FLAGGED
+}
+
+enum InquiryStatus {
+  NEW
+  READ
+  RESPONDED
+  CLOSED
+}

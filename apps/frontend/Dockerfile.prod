@@ -1,0 +1,33 @@
+# Stage 1: builder
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+# Copy root manifests to install workspaces
+COPY package.json package-lock.json ./
+COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY packages ./packages
+COPY apps/frontend ./apps/frontend
+
+# Install only frontend workspace deps
+RUN npm ci --workspaces --include-workspace-root --prefer-offline
+
+WORKDIR /app/apps/frontend
+ENV NODE_ENV=production
+RUN npm run build
+
+# Stage 2: runtime
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Copy built frontend app
+COPY --from=builder /app/apps/frontend/.next ./.next
+COPY --from=builder /app/apps/frontend/public ./public
+COPY --from=builder /app/apps/frontend/package.json ./package.json
+
+# Install production deps for running next start
+RUN npm ci --omit=dev
+
+EXPOSE 3000
+CMD ["npm", "run", "start"]
+

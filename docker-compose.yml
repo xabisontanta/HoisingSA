@@ -1,0 +1,210 @@
+services:
+  # PostgreSQL Database with PostGIS extension
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: housing-listings-db
+    environment:
+      POSTGRES_DB: housing_listings
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - housing-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d housing_listings"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for caching and job queues
+  redis:
+    image: redis:7-alpine
+    container_name: housing-listings-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - housing-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API Service
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile.dev
+    container_name: housing-listings-backend
+    working_dir: /app
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/housing_listings?schema=public
+      - REDIS_URL=redis://redis:6379
+      - PORT=4000
+      - JWT_SECRET=dev-jwt-secret
+      - NODE_TLS_REJECT_UNAUTHORIZED=0
+      - PRISMA_DISABLE_ENV_LOAD=1
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - housing-network
+    command: sh -c "export NODE_TLS_REJECT_UNAUTHORIZED=0 PRISMA_DISABLE_ENV_LOAD=1 && npx prisma generate --schema=packages/database/schema.prisma && npx prisma db push --schema=packages/database/schema.prisma && npm run build:backend && npm run start:backend"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:4000/api/v1/health >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  # Frontend Next.js Application
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile.dev
+    container_name: housing-listings-frontend
+    working_dir: /app
+    environment:
+      - NODE_ENV=development
+      - INTERNAL_API_URL=http://backend:4000
+      - NEXT_PUBLIC_API_URL=http://localhost:4000
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - housing-network
+    command: sh -c "npm run build --workspace=packages/shared && npm run dev:frontend"
+    restart: unless-stopped
+
+  # ML Analysis Service
+  ml-analyzer:
+    build:
+      context: ./services/ml-analyzer
+      dockerfile: Dockerfile.dev
+    container_name: housing-listings-ml
+    environment:
+      - PYTHONPATH=/app
+      - REDIS_URL=redis://redis:6379
+      - MODEL_PATH=/app/models
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./services/ml-analyzer:/app
+      - ml_models:/app/models
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - housing-network
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+    profiles:
+      - ml
+
+  # Background Worker Service
+  worker:
+    build:
+      context: .
+      dockerfile: services/worker/Dockerfile.dev
+    container_name: housing-listings-worker
+    working_dir: /app
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/housing_listings?schema=public
+      - REDIS_URL=redis://redis:6379
+      - ML_SERVICE_URL=http://ml-analyzer:8000
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      # ml-analyzer:
+      #   condition: service_started
+
+    networks:
+      - housing-network
+    command: npm run dev:worker
+    restart: unless-stopped
+
+  # MinIO for S3-compatible local storage (development only)
+  minio:
+    image: minio/minio:latest
+    container_name: housing-listings-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9002:9000" # Changed from 9000 to 9002 to avoid conflicts
+      - "9003:9001" # Changed from 9001 to 9003 to avoid conflicts
+    volumes:
+      - minio_data:/data
+    networks:
+      - housing-network
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # Mailhog for email testing (development only)
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: housing-listings-mailhog
+    ports:
+      - "1025:1025" # SMTP server
+      - "8025:8025" # Web UI
+    networks:
+      - housing-network
+
+  # Nginx reverse proxy (optional for local development)
+  nginx:
+    image: nginx:alpine
+    container_name: housing-listings-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx/nginx.dev.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - housing-network
+    profiles:
+      - nginx
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  minio_data:
+    driver: local
+  ml_models:
+    driver: local
+
+networks:
+  housing-network:
+    driver: bridge

@@ -1,0 +1,20 @@
+<svg width="1200" height="800" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="800" fill="#F2EEE8"/>
+  <rect y="540" width="1200" height="260" fill="#D1C2A8"/>
+  <rect x="92" y="84" width="1016" height="404" rx="42" fill="#D9EAF1"/>
+  <circle cx="930" cy="170" r="68" fill="#F7CF73"/>
+  <rect x="246" y="190" width="718" height="330" rx="30" fill="#F7F2EA"/>
+  <rect x="326" y="304" width="258" height="164" rx="18" fill="#C57B4E"/>
+  <rect x="350" y="332" width="212" height="112" rx="16" fill="#E7C1A1"/>
+  <rect x="652" y="250" width="146" height="270" rx="18" fill="#8F5431"/>
+  <rect x="826" y="272" width="82" height="248" rx="16" fill="#B76B42"/>
+  <circle cx="388" cy="388" r="20" fill="#FFF9F1"/>
+  <g fill="#F3EEE5">
+    <rect x="688" y="286" width="74" height="58" rx="10"/>
+    <rect x="688" y="362" width="74" height="58" rx="10"/>
+    <rect x="840" y="312" width="42" height="42" rx="8"/>
+  </g>
+  <rect x="86" y="570" width="1028" height="148" rx="28" fill="#FFFFFF"/>
+  <text x="132" y="632" fill="#172033" font-family="Arial, sans-serif" font-size="54" font-weight="700">Furnished Rental Room</text>
+  <text x="132" y="686" fill="#556070" font-family="Arial, sans-serif" font-size="30">Simple single-room setup with practical storage and bright finishes</text>
+</svg>

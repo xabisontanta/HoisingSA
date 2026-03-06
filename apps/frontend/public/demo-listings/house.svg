@@ -1,0 +1,20 @@
+<svg width="1200" height="800" viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="800" fill="#F4EDE4"/>
+  <rect y="526" width="1200" height="274" fill="#B7C27B"/>
+  <rect x="92" y="88" width="1016" height="404" rx="42" fill="#DCEAF3"/>
+  <circle cx="930" cy="166" r="70" fill="#F9D77E"/>
+  <rect x="216" y="320" width="584" height="224" rx="24" fill="#D1B58C"/>
+  <path d="M178 356L506 180L836 356V392H178V356Z" fill="#A7643D"/>
+  <rect x="434" y="398" width="116" height="146" rx="16" fill="#754426"/>
+  <g fill="#F7F2EA">
+    <rect x="270" y="390" width="92" height="82" rx="12"/>
+    <rect x="270" y="478" width="92" height="52" rx="12"/>
+    <rect x="620" y="390" width="92" height="82" rx="12"/>
+    <rect x="620" y="478" width="92" height="52" rx="12"/>
+  </g>
+  <rect x="840" y="372" width="150" height="172" rx="18" fill="#8A522F"/>
+  <rect x="904" y="430" width="86" height="114" rx="12" fill="#5E351D"/>
+  <rect x="86" y="570" width="1028" height="148" rx="28" fill="#FFFFFF"/>
+  <text x="132" y="632" fill="#172033" font-family="Arial, sans-serif" font-size="54" font-weight="700">Family Rental House</text>
+  <text x="132" y="686" fill="#556070" font-family="Arial, sans-serif" font-size="30">Secure parking, shared garden space, and room to spread out</text>
+</svg>

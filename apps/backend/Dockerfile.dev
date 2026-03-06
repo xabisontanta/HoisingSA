@@ -1,0 +1,31 @@
+# Use official Node.js LTS image
+FROM node:20-alpine
+
+# Set working directory at monorepo root
+WORKDIR /app
+
+# Prisma runtime dependency
+RUN apk add --no-cache openssl ca-certificates
+
+# Copy workspace manifests first for better layer caching
+COPY package.json package-lock.json ./
+COPY apps/backend/package.json ./apps/backend/package.json
+COPY apps/frontend/package.json ./apps/frontend/package.json
+COPY services/worker/package.json ./services/worker/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
+COPY packages/database/package.json ./packages/database/package.json
+
+# Install monorepo dependencies
+RUN npm config set strict-ssl false && npm ci
+
+# Copy source code
+COPY . .
+
+# Avoid Prisma CLI env-file conflicts inside container
+RUN rm -f packages/database/.env
+
+# Expose port
+EXPOSE 4000
+
+# Start backend in development mode
+CMD ["npm", "run", "dev:backend"]
